@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Токен CI только читает репозиторий: этой проверке нечего записывать.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,5 +40,13 @@ jobs:
         run: |
           if [ -e out/admin.html ]; then
             echo "out/admin.html оказался в сборке — верни файл в tools/"
+            exit 1
+          fi
+          # 2 декабря в сборке нашлась заметка public/zhol/README.md. Заметки
+          # и карты исходников в out/ не нужны: всё, что там лежит, публично.
+          stray=$(find out -type f \( -name '*.md' -o -name '*.map' -o -name '.env*' \) | head -20)
+          if [ -n "$stray" ]; then
+            echo "В сборку попали служебные файлы — перенеси их из public/:"
+            echo "$stray"
             exit 1
           fi
